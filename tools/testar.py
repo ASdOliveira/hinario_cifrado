@@ -4,6 +4,7 @@ Uso:  python tools/testar.py
 
 Cada página de teste escreve "OK n testes" ou "FALHOU ..." no elemento #saida.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -28,16 +29,21 @@ def navegador():
 
 def main():
     nav = navegador()
+    opcoes = ["--headless=new", "--disable-gpu", "--allow-file-access-from-files", "--virtual-time-budget=120000"]
+    if os.environ.get("CI"):
+        # nos servidores Linux do GitHub Actions a sandbox do Chrome pode não estar disponível
+        opcoes.append("--no-sandbox")
     falhou = False
     for pagina in sorted((RAIZ / "tests").glob("*.html")):
-        dom = subprocess.run(
-            [nav, "--headless=new", "--disable-gpu", "--allow-file-access-from-files",
-             "--virtual-time-budget=120000", "--dump-dom", pagina.as_uri()],
+        execucao = subprocess.run(
+            [nav, *opcoes, "--dump-dom", pagina.as_uri()],
             capture_output=True, text=True, encoding="utf-8", timeout=180,
-        ).stdout
-        m = re.search(r'<pre id="saida">(.*?)</pre>', dom, re.S)
+        )
+        m = re.search(r'<pre id="saida">(.*?)</pre>', execucao.stdout, re.S)
         resultado = m.group(1).strip() if m else "sem resultado (a página não rodou)"
         print(f"{pagina.name}: {resultado}")
+        if not m and execucao.stderr:
+            print(execucao.stderr[-2000:])
         falhou |= not resultado.startswith("OK")
     return 1 if falhou else 0
 

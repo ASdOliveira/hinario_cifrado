@@ -1,0 +1,57 @@
+# Gera o site, roda os testes e publica no GitHub Pages.
+#
+# - push na main: build + testes + publicação (se algo falhar, nada é publicado)
+# - pull request: só build + testes, para conferir a contribuição antes de aceitar
+# - também pode ser rodado à mão na aba Actions ("Run workflow")
+#
+# Configuração única: Settings → Pages → Build and deployment → Source: GitHub Actions
+name: Publicar site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build e testes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerar o site (valida os hinos)
+        run: python tools/build.py
+
+      - name: Rodar os testes
+        run: python tools/testar.py
+
+      - name: Preparar o site para publicação
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publicar:
+    name: Publicar no GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
