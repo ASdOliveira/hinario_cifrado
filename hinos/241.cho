@@ -3,6 +3,7 @@
 {key: E}
 {time: 2/2}
 {meta: paginas 96 97}
+{meta: revisado sim}
 
 [E]Mal supõe [A]aquela [E]gente
 Que em Belém quer [B4]ir [B]parar,
@@ -13,10 +14,13 @@ Vai [B]ali bri[E]lhar.
 [E]Que o Senhor, por [A]Deus man[E]dado,
 Nasce [B]em Be[E]lém.
 
+{start_of_chorus}
 [E]Vinde ouvir a [F#m]doce his[B]tória,
 [E]Que dos altos [F#]céus nos [B]vem!
 [E]O Messias, [A]Rei da [E]glória,
 Nasce [B]em Be[E]lém.
+{end_of_chorus}
+
 [E]Mundo triste, [A]vem! Des[E]perta!
 Teus grilhões [B4]defeitos [B]são!
 [E]Tens a porta [A]franca [E]aberta;
