@@ -1,0 +1,192 @@
+<!doctype html>
+<!-- Teste de ponta a ponta do site em dist/ (rode antes: python tools/build.py).
+     Rode com: python tools/testar.py  (o navegador precisa de --allow-file-access-from-files
+     para o teste mexer no iframe; abrindo este arquivo direto no navegador ele não funciona). -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste do site</title></head>
+<body>
+<pre id="saida">rodando...</pre>
+<iframe id="f" style="width:390px;height:844px"></iframe>
+<script>
+const falhas = [];
+let total = 0;
+function confere(condicao, descricao, detalhe) {
+  total++;
+  if (!condicao) falhas.push(descricao + (detalhe !== undefined ? ` (obtido: ${JSON.stringify(detalhe)})` : ''));
+}
+const espera = (ms = 50) => new Promise(r => setTimeout(r, ms));
+const frame = document.getElementById('f');
+let w, d;
+
+async function ir(hash) {
+  w.location.hash = hash;
+  await espera();
+}
+async function buscar(texto) {
+  await ir('#/');
+  const q = d.getElementById('q');
+  q.value = texto;
+  q.dispatchEvent(new Event('input'));
+  await espera();
+  return [...d.querySelectorAll('#resultados a')].map(a => a.getAttribute('href'));
+}
+const acordes = () => [...d.querySelectorAll('#letra .s > b:not(.anot)')].map(b => b.textContent).filter(Boolean);
+const textoLetra = () => [...d.querySelectorAll('#letra .s > span')].map(s => s.textContent).join('');
+const rep = () => JSON.parse(w.localStorage.getItem('hinario.repertorio') || '[]');
+
+async function testar() {
+  // ---------------- busca
+  let r = await buscar('205');
+  confere(r[0] === '#/hino/205', 'número exato vem primeiro', r[0]);
+  r = await buscar('110a');
+  confere(r[0] === '#/hino/110A', 'busca 110A', r[0]);
+  r = await buscar('jesus vos chama');
+  confere(r[0] === '#/hino/205', 'frase exata da letra vem primeiro', r.slice(0, 3));
+  r = await buscar('nao vos demoreis');
+  confere(r.includes('#/hino/205'), 'busca sem acento acha texto com acento', r.slice(0, 3));
+  r = await buscar('CORAÇÃO');
+  confere(r.length > 20, 'busca com maiúsculas e acento', r.length);
+  r = await buscar('amem triplice');
+  confere(r[0] === '#/hino/amem', 'busca pelo título do Amém Tríplice', r[0]);
+  r = await buscar('xyzxyz');
+  confere(r.length === 0 && d.querySelector('.vazio'), 'busca sem resultado mostra aviso');
+
+  // ---------------- hino e transposição
+  await ir('#/hino/205');
+  confere(d.querySelector('h1').textContent === 'O Amor que Chama', 'abre o hino 205');
+  const original = acordes();
+  const letraOriginal = textoLetra();
+  confere(original[0] === 'E' && original.includes('C#m') && original.includes('F#m'), 'acordes originais', original.slice(0, 6));
+  d.getElementById('mais').click(); d.getElementById('mais').click();
+  await espera();
+  const mais2 = acordes();
+  confere(mais2[0] === 'F#' && mais2.includes('D#m') && mais2.includes('G#m'), 'E +2 = F#', mais2.slice(0, 6));
+  confere(d.getElementById('tom').value === '2', 'seletor mostra +2', d.getElementById('tom').value);
+  confere(textoLetra() === letraOriginal, 'a letra não muda ao transpor');
+  confere(!d.getElementById('original').hidden, 'botão de voltar ao original aparece');
+  d.getElementById('menos').click(); d.getElementById('menos').click(); d.getElementById('menos').click();
+  await espera();
+  confere(acordes()[0] === 'Eb' && acordes().includes('Cm'), 'E -1 = Eb (com bemóis)', acordes().slice(0, 4));
+  const sel = d.getElementById('tom');
+  sel.value = '0'; sel.dispatchEvent(new Event('change'));
+  await espera();
+  confere(JSON.stringify(acordes()) === JSON.stringify(original), 'voltar a 0 restaura os acordes exatos');
+  confere(d.getElementById('original').hidden, 'botão de voltar ao original some no tom original');
+
+  // último tom usado fica guardado
+  d.getElementById('mais').click();
+  await ir('#/hino/206');
+  await ir('#/hino/205');
+  confere(acordes()[0] === 'F', 'reabrir o hino lembra o último tom', acordes()[0]);
+  d.getElementById('mais').click();   // fica em +2 (F#)
+  await espera();
+
+  // tom menor
+  const menor = w.HINOS.find(h => h.k === 'Dm');
+  await ir('#/hino/' + menor.id);
+  d.getElementById('mais').click();
+  await espera();
+  confere(d.getElementById('tom').selectedOptions[0].textContent === 'Ebm', 'Dm +1 = Ebm', d.getElementById('tom').selectedOptions[0].textContent);
+  d.getElementById('menos').click();
+  await espera();
+
+  // anotações não são transpostas
+  const comAnot = w.HINOS.find(h => JSON.stringify(h.e).includes('"*2ª'));
+  await ir('#/hino/' + comAnot.id);
+  const anotAntes = [...d.querySelectorAll('#letra b.anot')].map(b => b.textContent).join('|');
+  d.getElementById('mais').click();
+  await espera();
+  const anotDepois = [...d.querySelectorAll('#letra b.anot')].map(b => b.textContent).join('|');
+  confere(anotAntes && anotAntes === anotDepois, 'anotação "2ª vez" não muda', anotDepois);
+  d.getElementById('menos').click();
+
+  // ---------------- repertório
+  await ir('#/hino/205');
+  d.getElementById('botao-rep').click();
+  confere(JSON.stringify(rep()) === '[{"id":"205","d":2}]', 'adiciona ao repertório com o tom atual', rep());
+  confere(d.getElementById('cont-rep').textContent === '1', 'contador do repertório', d.getElementById('cont-rep').textContent);
+  await ir('#/hino/20');
+  d.getElementById('botao-rep').click();
+  await ir('#/repertorio');
+  let itens = [...d.querySelectorAll('.rep li')];
+  confere(itens.length === 2, 'repertório com 2 hinos', itens.length);
+  confere(itens[0].querySelector('.tom-rep').textContent === 'F#', 'repertório mostra o tom salvo', itens[0].querySelector('.tom-rep').textContent);
+  itens[0].querySelector('[data-acao="descer"]').click();
+  await espera();
+  confere(rep().map(x => x.id).join() === '20,205', 'reordenar', rep());
+
+  // abrir pelo repertório usa e atualiza o tom do item
+  await ir('#/hino/205?rep=1');
+  confere(acordes()[0] === 'F#', 'abre no tom do repertório', acordes()[0]);
+  confere(d.querySelector('.faixa-rep').textContent.includes('2 de 2'), 'faixa do repertório');
+  d.getElementById('menos').click();
+  await espera();
+  confere(rep()[1].d === 1, 'mudar o tom no repertório salva no item', rep());
+  const anterior = d.querySelector('.navegacao a');
+  confere(anterior && anterior.getAttribute('href') === '#/hino/20?rep=0', 'navegação pelo repertório', anterior && anterior.getAttribute('href'));
+
+  await ir('#/repertorio');
+  d.querySelector('.rep li [data-acao="remover"]').click();
+  await espera();
+  confere(rep().map(x => x.id).join() === '205', 'remover do repertório', rep());
+
+  // ---------------- tamanho da letra
+  await ir('#/hino/205');
+  const antes = parseInt(w.getComputedStyle(d.getElementById('letra')).fontSize);
+  d.getElementById('fonte-mais').click();
+  confere(parseInt(w.getComputedStyle(d.getElementById('letra')).fontSize) === antes + 1, 'A+ aumenta a letra');
+  d.getElementById('fonte-menos').click();
+
+  // ---------------- todos os hinos abrem; todos os acordes transpõem para acordes válidos
+  const valido = /^\(?[A-G][#b]?(m(?!aj))?(maj|M|sus|dim|aug|add)?\d*([+°]\d*)?(\/[A-G][#b]?)?\)?$/;
+  const T = w.Transpor;
+  const invalidos = new Set();
+  let nAcordes = 0;
+  for (const h of w.HINOS) {
+    for (let desloc = 0; desloc < 12; desloc++) {
+      const bemol = T.usaBemol(T.nomeTom(h.k, desloc));
+      for (const e of h.e) for (const l of e.l) if (Array.isArray(l)) for (const [a] of l) {
+        if (!a || a[0] === '*') continue;
+        nAcordes++;
+        const t = T.transporAcorde(a, desloc, bemol);
+        if (!valido.test(t)) invalidos.add(`${h.id}: ${a} +${desloc} -> ${t}`);
+      }
+    }
+  }
+  confere(invalidos.size === 0, `todos os ${nAcordes} acordes × 12 tons são válidos`, [...invalidos].slice(0, 5));
+  let erros = [];
+  // o navegador limita ~200 mudanças de endereço seguidas por página: recarrega a cada 150 hinos
+  for (const [i, h] of w.HINOS.entries()) {
+    if (i && i % 150 === 0) {
+      w.location.reload();
+      await new Promise(r => { frame.onload = r; });
+      w = frame.contentWindow; d = w.document;
+      await espera();
+    }
+    w.location.hash = '#/hino/' + encodeURIComponent(h.id);
+    for (let t = 0; t < 100 && d.querySelector('h1')?.textContent !== h.t; t++) await espera(10);
+    if (d.querySelector("h1").textContent !== h.t || !d.querySelector("#letra .l")) erros.push(h.id);
+  }
+  confere(erros.length === 0, `todos os ${w.HINOS.length} hinos abrem`, erros);
+  confere(d.documentElement.scrollWidth <= 390, 'sem rolagem horizontal no celular', d.documentElement.scrollWidth);
+}
+
+frame.onload = async () => {
+  w = frame.contentWindow;
+  d = w.document;
+  try {
+    for (const k of Object.keys(w.localStorage)) if (k.startsWith('hinario.')) w.localStorage.removeItem(k);
+    w.location.reload();
+    await new Promise(r => { frame.onload = r; });
+    w = frame.contentWindow; d = w.document;
+    await espera();
+    await testar();
+  } catch (e) {
+    falhas.push('exceção: ' + e.message + '\n' + e.stack);
+  }
+  document.getElementById('saida').textContent = falhas.length
+    ? `FALHOU ${falhas.length} de ${total}\n` + falhas.join('\n')
+    : `OK ${total} testes`;
+};
+frame.src = '../dist/index.html';
+</script>
+</body></html>

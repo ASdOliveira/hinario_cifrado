@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Testes de site/transpose.js. Abra no navegador ou rode: python tools/testar.py -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Testes da transposição</title></head>
+<body>
+<pre id="saida">rodando...</pre>
+<script src="../site/transpose.js"></script>
+<script>
+const { nomeTom, usaBemol, transporAcorde, opcoesDeTom } = window.Transpor;
+const falhas = [];
+let total = 0;
+function igual(obtido, esperado, descricao) {
+  total++;
+  if (JSON.stringify(obtido) !== JSON.stringify(esperado)) {
+    falhas.push(`${descricao}: esperado ${JSON.stringify(esperado)}, obtido ${JSON.stringify(obtido)}`);
+  }
+}
+function tr(acorde, desloc, tomOriginal) {
+  return transporAcorde(acorde, desloc, usaBemol(nomeTom(tomOriginal, desloc)));
+}
+
+// nome do tom de destino
+igual(nomeTom('E', 0), 'E', 'E +0');
+igual(nomeTom('E', 2), 'F#', 'E +2');
+igual(nomeTom('E', 1), 'F', 'E +1');
+igual(nomeTom('C', 10), 'Bb', 'C +10');
+igual(nomeTom('C', -2), 'Bb', 'C -2');
+igual(nomeTom('G', 6), 'Db', 'G +6 (Db, não C#)');
+igual(nomeTom('Dm', 1), 'Ebm', 'Dm +1');
+igual(nomeTom('Em', 4), 'G#m', 'Em +4');
+igual(nomeTom('Bm', 1), 'Cm', 'Bm +1');
+
+// grafia pelo tom de destino
+igual(tr('A', 1, 'E'), 'Bb', 'A em E -> F usa bemol');
+igual(tr('C#m', 1, 'E'), 'Dm', 'C#m em E -> F');
+igual(tr('B7', 1, 'E'), 'C7', 'B7 em E -> F');
+igual(tr('G', 2, 'G'), 'A', 'G -> A');
+igual(tr('C', 2, 'G'), 'D', 'C em G -> A');
+igual(tr('Bb', 2, 'F'), 'C', 'Bb em F -> G');
+igual(tr('Eb', 2, 'Bb'), 'F', 'Eb em Bb -> C');
+igual(tr('F', 1, 'C'), 'Gb', 'F em C -> Db (tom com bemóis)');
+igual(tr('F', 2, 'C'), 'G', 'F em C -> D');
+igual(tr('C', 1, 'G'), 'Db', 'C em G -> Ab (não G#)');
+igual(tr('C', 1, 'C'), 'Db', 'C em C -> Db');
+igual(tr('A', 1, 'A'), 'Bb', 'A em A -> Bb');
+igual(tr('D', 4, 'D'), 'F#', 'D em D -> F#');
+
+// formas de acorde do hinário
+igual(tr('F#m7/C#', 2, 'E'), 'G#m7/D#', 'menor com sétima e baixo');
+igual(tr('G/B', 3, 'G'), 'Bb/D', 'baixo, destino Bb');
+igual(tr('D#°', 1, 'E'), 'E°', 'diminuto');
+igual(tr('E5+', 5, 'E'), 'A5+', 'aumentado');
+igual(tr('B4', 2, 'E'), 'C#4', 'sus4');
+igual(tr('A7+', 3, 'A'), 'C7+', 'sétima maior');
+igual(tr('(G', 2, 'G'), '(A', 'parêntese de abertura');
+igual(tr('D)', 2, 'G'), 'E)', 'parêntese de fechamento');
+igual(tr('(C)', 7, 'C'), '(G)', 'entre parênteses');
+igual(tr('Gm/Bb', 2, 'Dm'), 'Am/C', 'menor com baixo bemol');
+igual(tr('*2ª vez', 3, 'E'), '*2ª vez', 'anotação não muda');
+
+// deslocamento 0 devolve exatamente o original (inclusive grafia)
+igual(tr('A#°', 0, 'E'), 'A#°', 'desloc 0');
+igual(tr('Bb', 12, 'F'), 'Bb', 'desloc 12 = 0');
+// ida e volta
+igual(tr(tr('C#m7/G#', 5, 'E'), -5, 'E'), 'C#m7/G#', 'ida e volta');
+
+// opções do seletor
+const opE = opcoesDeTom('E');
+igual(opE.length, 12, '12 opções');
+igual(opE.map(o => o.nome).join(' '), 'C Db D Eb E F F# G Ab A Bb B', 'nomes em ordem cromática');
+igual(opE.find(o => o.nome === 'E').desloc, 0, 'original tem desloc 0');
+igual(opE.find(o => o.nome === 'G').desloc, 3, 'E -> G = 3');
+igual(opcoesDeTom('Dm').map(o => o.nome).join(' '), 'Cm C#m Dm Ebm Em Fm F#m Gm G#m Am Bbm Bm', 'tons menores');
+
+document.getElementById('saida').textContent = falhas.length
+  ? `FALHOU ${falhas.length} de ${total}\n` + falhas.join('\n')
+  : `OK ${total} testes`;
+</script>
+</body></html>
