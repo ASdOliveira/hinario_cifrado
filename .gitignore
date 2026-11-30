@@ -1,0 +1,6 @@
+# gerados pelos scripts (recriados a qualquer momento)
+dist/
+revisao/
+__pycache__/
+revisao.md
+tools/extracao_flags.json
