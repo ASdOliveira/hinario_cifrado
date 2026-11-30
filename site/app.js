@@ -5,6 +5,7 @@
  *   #/hino/205          hino (no último tom usado neste aparelho)
  *   #/hino/205?rep=2    hino aberto a partir do 3º item do repertório (no tom salvo nele)
  *   #/repertorio        repertório
+ *   #/sobre             sobre o site (link discreto no fim da lista do início)
  */
 (function () {
   'use strict';
@@ -147,7 +148,8 @@
                autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${esc(consulta)}">
         <p class="dica" id="dica" aria-live="polite"></p>
       </div>
-      <ul class="lista" id="resultados"></ul>`;
+      <ul class="lista" id="resultados"></ul>
+      <footer class="rodape"><a href="#/sobre">Sobre este site</a></footer>`;
     const q = document.getElementById('q');
     q.addEventListener('input', () => {
       consulta = q.value;
@@ -361,6 +363,29 @@
     desenhar();
   }
 
+  // ---------------------------------------------------------------- tela sempre ligada
+  // Com um hino aberto, a tela não apaga sozinha (Wake Lock API). O navegador solta a trava
+  // quando a aba fica oculta, então ela é pedida de novo ao voltar. Sem suporte (navegador
+  // antigo, arquivo aberto do disco), nada acontece.
+  let trava = null;
+
+  async function manterTelaLigada(ligar) {
+    if (!ligar) {
+      if (trava) trava.release().catch(() => {});
+      trava = null;
+      return;
+    }
+    if (trava || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    try {
+      trava = await navigator.wakeLock.request('screen');
+      trava.addEventListener('release', () => { trava = null; });
+    } catch (e) { /* recusado (economia de bateria, sem permissão): segue normal */ }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && telaAtual === 'hino') manterTelaLigada(true);
+  });
+
   // ---------------------------------------------------------------- tela: repertório
   function telaRepertorio() {
     document.title = 'Repertório · Hinário';
@@ -412,6 +437,24 @@
     };
   }
 
+  // ---------------------------------------------------------------- tela: sobre
+  function telaSobre() {
+    document.title = 'Sobre · Hinário';
+    app.innerHTML = `
+      <article class="sobre">
+        <h1 class="titulo-pagina">Sobre este site</h1>
+        <p>Este <strong>não é um site oficial</strong> da Igreja Presbiteriana do Brasil (IPB).</p>
+        <p>As letras e cifras foram tiradas de um PDF do Hinário Novo Cântico cifrado, amplamente
+        disponível na internet.</p>
+        <p>A intenção é ajudar quem toca e canta: encontrar um hino rapidamente, pelo número, título
+        ou trecho da letra, mudar o tom com um toque e montar o repertório do culto.</p>
+        <p>Os direitos das letras e músicas pertencem aos seus autores e detentores.</p>
+        <p>Encontrou um erro numa cifra ou letra? O projeto é aberto e as correções são bem-vindas:
+        <a href="https://github.com/ASdOliveira/hinario_cifrado" target="_blank" rel="noopener">github.com/ASdOliveira/hinario_cifrado</a>.</p>
+        <p><a href="#/">← Voltar aos hinos</a></p>
+      </article>`;
+  }
+
   // ---------------------------------------------------------------- rotas
   let telaAtual = null;
   let rolagemInicio = 0;   // ao voltar de um hino, a lista volta para onde estava
@@ -433,11 +476,16 @@
       telaAtual = 'repertorio';
       telaRepertorio();
       window.scrollTo(0, 0);
+    } else if (partes[0] === 'sobre') {
+      telaAtual = 'sobre';
+      telaSobre();
+      window.scrollTo(0, 0);
     } else {
       telaAtual = 'inicio';
       telaInicio();
       window.scrollTo(0, rolagemInicio);
     }
+    manterTelaLigada(telaAtual === 'hino');
   }
 
   let quadro = 0;

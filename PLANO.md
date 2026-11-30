@@ -105,6 +105,8 @@
 - Repertório:
   - cada hino fica salvo com o seu tom; dá para subir, descer, remover e limpar a lista;
   - aberto pelo repertório, o hino mostra a posição ("2 de 5") e navega dentro da lista, e uma mudança de tom fica salva no item.
+- Página "Sobre" (`#/sobre`), aberta pelo ícone ⓘ na barra superior e por um link discreto no fim da lista do início: avisa que o site não é oficial da IPB, que se baseia num PDF amplamente disponível na internet e qual é a intenção do site.
+- Com um hino aberto, a tela do aparelho não apaga sozinha (Wake Lock API).
 - Modo escuro automático, conforme a configuração do aparelho.
 - Testes: `python tools/testar.py` roda `tests/transpose.html` (41 testes) e `tests/site.html` (33 testes de ponta a ponta), num Edge ou Chrome sem janela. A varredura transpõe todos os acordes dos 407 hinos nos 12 tons e abre os 407 hinos.
 

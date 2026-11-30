@@ -129,6 +129,16 @@ async function testar() {
   await espera();
   confere(rep().map(x => x.id).join() === '205', 'remover do repertório', rep());
 
+  // ---------------- sobre
+  await ir('#/');
+  const linkSobre = d.querySelector('.rodape a');
+  confere(linkSobre && linkSobre.getAttribute('href') === '#/sobre', 'link "Sobre" no fim do início');
+  const iconeSobre = d.querySelector('.barra .link-sobre');
+  confere(iconeSobre && iconeSobre.getAttribute('href') === '#/sobre', 'ícone ⓘ do Sobre na barra superior');
+  await ir('#/sobre');
+  confere(d.querySelector('h1').textContent === 'Sobre este site' && d.querySelector('.sobre').textContent.includes('não é um site oficial'),
+    'página Sobre');
+
   // ---------------- tamanho da letra
   await ir('#/hino/205');
   const antes = parseInt(w.getComputedStyle(d.getElementById('letra')).fontSize);

@@ -134,6 +134,7 @@ Como o site é só a pasta `dist/`, ele também funciona em qualquer outra hospe
   - não é compartilhado entre pessoas nem entre aparelhos;
   - limpar os dados do navegador apaga o repertório.
 - **O site lembra o último tom usado em cada hino** naquele aparelho. O botão "↺" volta ao tom original.
+- **Com um hino aberto, a tela não apaga sozinha.** Funciona nos navegadores atuais com o site publicado (HTTPS); aberto direto do disco, a tela apaga normalmente.
 - **Grafia dos acordes:** segue o tom de destino. Tons com bemóis (F, Bb, Eb, Ab, Db) usam bemol; os demais usam sustenido.
 - **Buscadores:** por enquanto o site pede para não ser indexado (`<meta name="robots">` em `site/index.html` e `site/robots.txt`). Para que ele apareça no Google, basta remover os dois.
 
