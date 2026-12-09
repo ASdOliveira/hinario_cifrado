@@ -5,7 +5,7 @@
 | Tema | Decisão |
 |---|---|
 | Tecnologia | Site estático (HTML, CSS e JavaScript puro), gerado a partir dos dados dos hinos, sem servidor |
-| Acesso | Uso interno: o site fica fora dos buscadores (`noindex`, `robots.txt`) e o link não é divulgado |
+| Acesso | Público, no GitHub Pages, e aberto aos buscadores (no início ficava fora deles, com `noindex`) |
 | Notação | Acordes menores aparecem como `F#m`, não `F#-` |
 | Transposição | Botões de + e − e um seletor de tom. A escolha entre sustenido e bemol segue o tom de destino |
 | Busca | Por número, título e trecho da letra, ignorando acentos e maiúsculas |
@@ -92,7 +92,7 @@
 
 **Layout:** pensado para celular, com áreas de toque grandes, os controles de tom fixos no topo ao rolar e fonte legível. Sem frameworks, apenas HTML, CSS e JS puro.
 
-**Status: concluída.** O código fica em `site/` (`index.html`, `app.js`, `transpose.js`, `style.css`, `robots.txt`) e o build gera `dist/`.
+**Status: concluída.** O código fica em `site/` (`index.html`, `app.js`, `transpose.js`, `style.css`, `sitemap.xml`) e o build gera `dist/`.
 
 - O build gera `dist/hinos.js` (`window.HINOS = [...]`) em vez de `hinos.json`. Assim o site funciona também aberto direto do disco, com dois cliques no `dist/index.html`, sem servidor.
 - Busca: o número exato vem primeiro; depois títulos; depois a letra, nesta ordem: frase exata, todas as palavras no mesmo verso, palavras espalhadas. Ignora acentos e maiúsculas e destaca as palavras encontradas.
@@ -107,6 +107,7 @@
   - aberto pelo repertório, o hino mostra a posição ("2 de 5") e navega dentro da lista, e uma mudança de tom fica salva no item.
 - Página "Sobre" (`#/sobre`), aberta pelo ícone ⓘ na barra superior e por um link discreto no fim da lista do início: avisa que o site não é oficial da IPB, que se baseia num PDF amplamente disponível na internet e qual é a intenção do site.
 - Com um hino aberto, a tela do aparelho não apaga sozinha (Wake Lock API).
+- Buscadores: a página inicial tem descrição, endereço canônico, prévia de link (Open Graph) e `sitemap.xml`.
 - Modo escuro automático, conforme a configuração do aparelho.
 - Testes: `python tools/testar.py` roda `tests/transpose.html` (41 testes) e `tests/site.html` (33 testes de ponta a ponta), num Edge ou Chrome sem janela. A varredura transpõe todos os acordes dos 407 hinos nos 12 tons e abre os 407 hinos.
 

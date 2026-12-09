@@ -6,7 +6,7 @@ Site de cifras do Hinário Novo Cântico. Ele permite:
 - mudar o tom de qualquer hino;
 - montar um repertório para o culto, com o tom escolhido para cada hino.
 
-**Acesse:** <https://asdoliveira.github.io/hinario_cifrado/>
+**Acesse:** <https://www.cifrahinario.mus.br/>
 
 É um site estático, em HTML, CSS e JavaScript puro, sem servidor nem banco de dados. Foi pensado para o celular e também abre direto do disco (`dist/index.html`).
 
@@ -126,6 +126,8 @@ Se um hino tiver erro ou algum teste falhar, nada é publicado e o site continua
 
 **Configuração (uma vez só):** em *Settings → Pages → Build and deployment*, escolha *Source: GitHub Actions*.
 
+**Domínio:** o site está em `www.cifrahinario.mus.br`, configurado em *Settings → Pages → Custom domain*. O endereço antigo (`asdoliveira.github.io/hinario_cifrado`) e o domínio sem `www` redirecionam para ele. Se o domínio mudar, atualize também o `site/index.html` (endereço canônico e `og:url`) e o `site/sitemap.xml`.
+
 Como o site é só a pasta `dist/`, ele também funciona em qualquer outra hospedagem de site estático, como Netlify ou Cloudflare Pages.
 
 ## Bom saber
@@ -136,7 +138,7 @@ Como o site é só a pasta `dist/`, ele também funciona em qualquer outra hospe
 - **O site lembra o último tom usado em cada hino** naquele aparelho. O botão "↺" volta ao tom original.
 - **Com um hino aberto, a tela não apaga sozinha.** Funciona nos navegadores atuais com o site publicado (HTTPS); aberto direto do disco, a tela apaga normalmente.
 - **Grafia dos acordes:** segue o tom de destino. Tons com bemóis (F, Bb, Eb, Ab, Db) usam bemol; os demais usam sustenido.
-- **Buscadores:** por enquanto o site pede para não ser indexado (`<meta name="robots">` em `site/index.html` e `site/robots.txt`). Para que ele apareça no Google, basta remover os dois.
+- **Buscadores:** o site pode ser indexado. A página inicial tem descrição e prévia de link (`site/index.html`), e o `site/sitemap.xml` é enviado ao Google pelo Search Console. Como os hinos são abertos por endereços com `#` (`#/hino/205`), o Google indexa só a página inicial, não cada hino.
 
 ## Direitos autorais
 
